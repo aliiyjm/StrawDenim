@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+*.zip
+.pytest_cache/
+dist/
+
+# local tool settings (Claude Code launch configs, notes)
+.claude/
