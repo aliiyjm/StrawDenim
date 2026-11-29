@@ -1,0 +1,22 @@
+{% extends "layout_panel.html" %}
+{% from "partials/garment.html" import garment, product_visual %}
+{% block title %}Delete product{% endblock %}
+{% block content %}
+<h1 class="h-page">Delete product</h1>
+<section class="card confirm-card" aria-labelledby="q">
+  <p id="q" class="confirm-card__question">Are you sure you want to delete this product?</p>
+  <div class="cell-product">{{ product_visual(product, "sm") }}
+    <dl class="details">
+      <dt>ID</dt><dd class="mono">{{ product.product_id }}</dd>
+      <dt>Name</dt><dd>{{ product.name }}</dd>
+      <dt>Price</dt><dd>{{ product.price|money }}</dd>
+    </dl>
+  </div>
+  <p class="text-danger small">It disappears from the catalog and from favorites. Past orders keep it.</p>
+  <form method="post" class="actions-row actions-row--end">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <a class="btn btn--outline" href="{{ url_for('seller.products') }}" autofocus>Cancel</a>
+    <button type="submit" class="btn btn--danger">Delete product</button>
+  </form>
+</section>
+{% endblock %}
