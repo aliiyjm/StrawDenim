@@ -103,7 +103,7 @@ erDiagram
     }
     INVOICES {
         varchar invoice_id PK
-        varchar order_id FK "UNIQUE"
+        varchar order_id FK, UK "una factura por pedido"
         varchar pdf_receipt_url
         timestamp issued_at
     }
