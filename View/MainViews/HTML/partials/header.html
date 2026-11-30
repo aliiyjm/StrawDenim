@@ -52,7 +52,9 @@
       {% endif %}
       {% if current_user and current_user.is_seller %}
         <a class="catbar__special" href="{{ url_for('seller.dashboard') }}">Seller center</a>
-      {% elif not current_user or not current_user.is_admin %}
+      {% elif current_user and not current_user.is_admin %}
+        <a class="catbar__special" href="{{ url_for('seller.open_store') }}">Sell on {{ store_name }}</a>
+      {% elif not current_user %}
         <a class="catbar__special" href="{{ url_for('auth.access') }}#register">Sell on {{ store_name }}</a>
       {% endif %}
     </nav>

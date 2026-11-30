@@ -5,7 +5,13 @@
       <a href="{{ url_for('shop.home', cat='women') }}">Women</a>
       <a href="{{ url_for('shop.home', cat='men') }}">Men</a>
       <a href="{{ url_for('shop.home', cat='kids') }}">Kids</a>
+      {% if current_user and current_user.is_seller %}
+      <a href="{{ url_for('seller.dashboard') }}">Seller center</a>
+      {% elif current_user and not current_user.is_admin %}
+      <a href="{{ url_for('seller.open_store') }}">Sell with us</a>
+      {% elif not current_user %}
       <a href="{{ url_for('auth.access') }}#register">Sell with us</a>
+      {% endif %}
     </nav>
     <span>© 2026 {{ store_name }} · Prices in MXN, IVA included</span>
   </div>

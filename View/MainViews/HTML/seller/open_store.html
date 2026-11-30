@@ -1,0 +1,25 @@
+{% extends "layout_shop.html" %}
+{% block title %}Open your store{% endblock %}
+{% block content %}
+<section class="card stack auth-card" aria-labelledby="open-h">
+  <div>
+    <h1 id="open-h" class="h-page">Open your store</h1>
+    <p class="muted">Sell on {{ store_name }} with the account you already have, {{ current_user.first_name }}.
+      Your orders and favorites stay the same.</p>
+  </div>
+  {% for e in errors %}<p class="alert alert--error" role="alert">{{ e }}</p>{% endfor %}
+  <form method="post" action="{{ url_for('seller.open_store') }}" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="field">Store name
+      <input class="input" type="text" name="store_name" required maxlength="60" value="{{ form.get('store_name', '') }}">
+    </label>
+    <label class="field">RFC
+      <input class="input mono" type="text" name="tax_id" required maxlength="13" autocapitalize="characters"
+             value="{{ form.get('tax_id', '') }}" placeholder="ABC123456XY9">
+      <span class="hint">Needed to issue invoices for your sales.</span>
+    </label>
+    <label class="check check--top"><input type="checkbox" name="terms" value="1" required><span>I accept the seller Terms.</span></label>
+    <button type="submit" class="btn btn--primary btn--block btn--lg">Open my store</button>
+  </form>
+</section>
+{% endblock %}

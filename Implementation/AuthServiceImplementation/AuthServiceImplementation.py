@@ -21,6 +21,7 @@ from Interfaces.Validators import ValidationError
 
 MAX_ATTEMPTS = 5
 LOCK_MINUTES = 15
+SELLER_REFRESH_SECONDS = 5     # at most one PostgreSQL read every 5 s for a seller missing in the cache
 GENERIC_ERROR = "Email or password is incorrect."
 log = logging.getLogger("auth")
 
@@ -80,12 +81,38 @@ class AuthServiceImplementation(AuthServiceInterface):
             self.store.reload_meta(force=True)
         return self.session_user(user_id)
 
+    def open_store(self, user_id, form):
+        """A signed-in buyer opens a store without creating a second account."""
+        record = self.users.get_record(user_id)
+        if record is None:
+            raise ValidationError("That user no longer exists.")
+        if record.get("role") == "admin":
+            raise ValidationError("Administrator accounts cannot open a store.")
+        self.store.reload_meta(force=True)               # never decide on a stale list
+        seller = self.store.seller_by_user(user_id)
+        if seller and seller["status"] == "active":
+            raise ValidationError("You already have a store.")
+        if seller:
+            raise ValidationError("Your store is suspended. Contact an administrator.")
+        self.store.ops.create_seller({
+            "user_id": user_id, "store_name": form.store_name, "tax_id": form.tax_id,
+            "rating": 0.0, "status": "active", "created_at": self.store.now().isoformat()})
+        self.store.reload_meta(force=True)
+        if record.get("role") != "seller":
+            self.users.set_role(user_id, "seller")
+        return self.session_user(user_id)
+
     def session_user(self, user_id):
         record = self.users.get_record(user_id)
         return self._to_session(record) if record else None
 
     def _to_session(self, record):
         seller = self.store.seller_by_user(record["id_user"])
+        if seller is None and record.get("role") == "seller":
+            # Hosted on several servers (Vercel): this one may not have seen a store
+            # opened through another one yet. Only seller accounts pay this refresh.
+            self.store.reload_meta(max_age=SELLER_REFRESH_SECONDS)
+            seller = self.store.seller_by_user(record["id_user"])
         seller_id = seller["seller_id"] if seller and seller["status"] == "active" else None
         return SessionUserDTO(id_user=record["id_user"],
                               name=record.get("name") or record.get("nombre", ""),

@@ -19,6 +19,8 @@ def _start_session(user, remember=False):
 @bp.get("/access")
 def access():
     if g.user:
+        # Already signed in: say so instead of silently going home.
+        flash(f"You are already signed in as {g.user.email}.", "info")
         return redirect(url_for("shop.home"))
     return render_template("auth/access.html", next=safe_next(request.args.get("next"), ""),
                            signin_errors=[], register_errors=[], form={})

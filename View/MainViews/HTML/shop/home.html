@@ -14,7 +14,13 @@
   </div>
   <div class="hero__actions">
     <a class="btn btn--yellow" href="#catalog">Shop the catalog</a>
+    {% if current_user and current_user.is_seller %}
+    <a class="btn btn--outline-light" href="{{ url_for('seller.dashboard') }}">Go to your store</a>
+    {% elif current_user and not current_user.is_admin %}
+    <a class="btn btn--outline-light" href="{{ url_for('seller.open_store') }}">Open your store</a>
+    {% elif not current_user %}
     <a class="btn btn--outline-light" href="{{ url_for('auth.access') }}#register">Open your store</a>
+    {% endif %}
   </div>
 </section>
 <nav class="cat-tiles" aria-label="Shop by category">

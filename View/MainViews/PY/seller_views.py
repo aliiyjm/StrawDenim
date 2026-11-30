@@ -4,9 +4,32 @@ from flask import (Blueprint, abort, flash, g, redirect, render_template,
                    request, url_for)
 
 from Interfaces.Validators import ValidationError
-from View.MainViews.PY.security import flash_errors, seller_required, services
+from View.MainViews.PY.security import flash_errors, login_required, seller_required, services
 
 bp = Blueprint("seller", __name__, url_prefix="/seller")
+
+
+@bp.route("/open", methods=["GET", "POST"])
+@login_required
+def open_store():
+    """A signed-in buyer opens a store with the account they already have."""
+    if g.user.is_seller:
+        return redirect(url_for("seller.dashboard"))
+    if g.user.is_admin:
+        abort(403)
+    form, errors, status = {}, [], 200
+    if request.method == "POST":
+        try:
+            user = services().auth.open_store(g.user.id_user, request.form)
+        except ValidationError as e:
+            form = {k: request.form.get(k, "")[:60] for k in ("store_name", "tax_id")}
+            errors, status = e.errors, 400
+        else:
+            if user and user.is_seller:
+                flash(f"Your store {request.form.get('store_name', '').strip()[:60]} is open.", "ok")
+                return redirect(url_for("seller.dashboard"))
+            errors, status = ["Your store was created but is not active yet. Try again in a moment."], 503
+    return render_template("seller/open_store.html", form=form, errors=errors), status
 
 
 @bp.get("")

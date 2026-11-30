@@ -38,6 +38,36 @@ class SignInForm:
         return cls(email=email, password=password, remember=form.get("remember") == "1")
 
 
+def _store_fields(form, errors):
+    """Store name + RFC, shared by the sign-up form and the open-your-store form."""
+    store_name = ""
+    try:
+        store_name = clean_text(form.get("store_name"), 60, field="Store name", required=True)
+    except ValidationError as e:
+        errors += e.errors
+    tax_id = clean_text(form.get("tax_id"), 13, field="RFC").upper()
+    if not RFC_RE.fullmatch(tax_id):
+        errors.append("Enter a valid RFC (12 or 13 characters).")
+    return store_name, tax_id
+
+
+@dataclass(frozen=True)
+class StoreForm:
+    """A signed-in buyer opens a store with the account they already have."""
+    store_name: str
+    tax_id: str
+
+    @classmethod
+    def from_form(cls, form):
+        errors = []
+        store_name, tax_id = _store_fields(form, errors)
+        if form.get("terms") != "1":
+            errors.append("You must accept the seller Terms.")
+        if errors:
+            raise ValidationError(errors)
+        return cls(store_name=store_name, tax_id=tax_id)
+
+
 @dataclass(frozen=True)
 class RegisterForm:
     name: str
@@ -68,13 +98,7 @@ class RegisterForm:
         role = "seller" if form.get("role") == "seller" else "buyer"
         store_name = tax_id = ""
         if role == "seller":
-            try:
-                store_name = clean_text(form.get("store_name"), 60, field="Store name", required=True)
-            except ValidationError as e:
-                errors += e.errors
-            tax_id = clean_text(form.get("tax_id"), 13, field="RFC").upper()
-            if not RFC_RE.fullmatch(tax_id):
-                errors.append("Enter a valid RFC (12 or 13 characters).")
+            store_name, tax_id = _store_fields(form, errors)
         if form.get("terms") != "1":
             errors.append("You must accept the Terms and the Privacy notice.")
         if errors:

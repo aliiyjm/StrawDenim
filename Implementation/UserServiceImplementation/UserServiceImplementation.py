@@ -1,7 +1,7 @@
 """User management (admin CRUD). Storage is delegated to a UserRepository."""
 import uuid
 
-from Interfaces.UserServiceInterface.UserDTO import UserDTO
+from Interfaces.UserServiceInterface.UserDTO import ROLES, UserDTO
 from Interfaces.UserServiceInterface.UserServiceInterface import DuplicateId
 from Interfaces.Validators import USER_ID_RE, ValidationError, normalize
 
@@ -76,6 +76,17 @@ class UserServiceImplementation:
             raise ValidationError("That user no longer exists.")
         existing.pop("nombre", None)
         existing["password_hash"] = password_hash
+        self.repo.update_user(existing)
+
+    def set_role(self, user_id, role):
+        """Change only the role (a buyer who opens a store becomes a seller)."""
+        if role not in ROLES:
+            raise ValidationError("Choose a valid role.")
+        existing = self.repo.get_user(user_id)
+        if existing is None:
+            raise ValidationError("That user no longer exists.")
+        existing.pop("nombre", None)
+        existing["role"] = role
         self.repo.update_user(existing)
 
     def delete(self, user_id):

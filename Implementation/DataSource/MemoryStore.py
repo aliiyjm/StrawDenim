@@ -99,13 +99,15 @@ class MemoryStore:
                 log.warning("Could not resolve the name of %s", user_id)
         return self.users.get(user_id, {}).get("name") or "Customer"
 
-    def reload_meta(self, force=False):
+    def reload_meta(self, force=False, max_age=None):
         """Reload categories and sellers from PostgreSQL into the cache (every
-        `meta_ttl` seconds, or right away after a write). Memory mode: nothing to do."""
+        `meta_ttl` seconds, or right away after a write; `max_age` = reload if the
+        cache is older than that many seconds). Memory mode: nothing to do."""
         if self.ops.is_memory:
             return
         now = time.monotonic()
-        if not force and now - self._meta_loaded_at < self.meta_ttl:
+        ttl = 0 if force else (self.meta_ttl if max_age is None else max_age)
+        if now - self._meta_loaded_at < ttl:
             return
         from Interfaces.DataInterfaces.RepositoryErrors import DatabaseUnavailable
         try:
