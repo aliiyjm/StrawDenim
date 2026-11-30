@@ -226,7 +226,8 @@ def write_vercel_env(passwords):
     """.env with the app users (values never printed)."""
     source = (ROOT / ".env").read_text(encoding="utf-8").splitlines()
     replace = {"MYSQL_USER": APP_USER, "MYSQL_PASSWORD": passwords["mysql"],
-               "PG_USER": APP_USER, "PG_PASSWORD": passwords["postgres"], "DB_SSL": "require"}
+               "PG_USER": APP_USER, "PG_PASSWORD": passwords["postgres"], "DB_SSL": "require",
+               "SESSION_COOKIE_SECURE": "1"}                  # the hosted site is HTTPS only
     lines, seen = [], set()
     for line in source:
         key = line.split("=", 1)[0].strip() if "=" in line and not line.lstrip().startswith("#") else None

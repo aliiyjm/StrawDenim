@@ -67,6 +67,7 @@ def test_vercel_env_swaps_admin_users_and_keeps_the_rest(tmp_path, monkeypatch):
     assert "MYSQL_USER=straw_app" in text and "MYSQL_PASSWORD=new-mysql" in text
     assert "PG_USER=straw_app" in text and "PG_PASSWORD=new-pg" in text
     assert "API_URL=https://api.example" in text and "DB_SSL=require" in text
+    assert "SESSION_COOKIE_SECURE=1" in text
 
 
 @pytest.mark.parametrize("name", [".env", ".env.vercel", ".env.local"])
