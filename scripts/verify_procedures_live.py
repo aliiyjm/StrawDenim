@@ -58,7 +58,7 @@ def finance_ddl():
 def run_mysql():
     import pymysql
     from Implementation.DataSource.MySQLFinanceRepository import MySQLFinanceRepository
-    from Implementation.DataSource.SqlConnection import SqlDatabase
+    from Implementation.DataSource.SqlConnection import SqlDatabase, mysql_tls_options
     from Interfaces.DataInterfaces.RepositoryErrors import DuplicateKey, StaleWrite
     from Interfaces.Validators import ValidationError
     from scripts.install_procedures import install_mysql, missing_routines
@@ -66,6 +66,7 @@ def run_mysql():
     base = dict(host=os.environ.get("MYSQL_HOST", "localhost"), port=int(os.environ.get("MYSQL_PORT", "3306")),
                 user=os.environ.get("MYSQL_USER", "root"), password=os.environ.get("MYSQL_PASSWORD", ""),
                 charset="utf8mb4", autocommit=False, connect_timeout=5)
+    base.update(mysql_tls_options(base["host"]))
     temp = f"sp_test_{secrets.token_hex(4)}"            # letters/digits only: safe as a name
     print(f"MySQL @ {base['host']}  (temporary database {temp})")
     admin = pymysql.connect(**base)
@@ -192,12 +193,13 @@ def run_mysql():
 def run_postgres():
     import psycopg
     from Implementation.DataSource.PostgresOperationsRepository import PostgresOperationsRepository
-    from Implementation.DataSource.SqlConnection import SqlDatabase
+    from Implementation.DataSource.SqlConnection import SqlDatabase, postgres_tls_options
     from scripts.install_procedures import POSTGRES_FILE, missing_routines
 
     base = dict(host=os.environ.get("PG_HOST", "localhost"), port=int(os.environ.get("PG_PORT", "5432")),
                 user=os.environ.get("PG_USER", "postgres"), password=os.environ.get("PG_PASSWORD", ""),
                 dbname=os.environ.get("PG_DATABASE", "operations_db"), connect_timeout=5)
+    base.update(postgres_tls_options(base["host"]))
     temp = f"sp_test_{secrets.token_hex(4)}"
     print(f"PostgreSQL @ {base['host']}  (temporary schema {temp})")
     # Every connection only sees the temporary schema: the real tables are not in its search_path.

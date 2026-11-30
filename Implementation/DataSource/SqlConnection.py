@@ -10,6 +10,10 @@
 Configuration (environment variables or the .env file):
     MYSQL_HOST, MYSQL_PORT (3306), MYSQL_USER, MYSQL_PASSWORD, MYSQL_DATABASE (finance_db)
     PG_HOST, PG_PORT (5432), PG_USER, PG_PASSWORD, PG_DATABASE (operations_db)
+    DB_SSL     off | require | verify. Default: off for a server on this computer,
+               require (encrypted connection) for any other host, like AWS RDS.
+    DB_SSL_CA  path of the RDS certificate bundle (global-bundle.pem). With it the
+               default becomes verify: encrypted AND the server certificate is checked.
 """
 import logging
 import os
@@ -164,6 +168,46 @@ def _driver(module, package):
         raise RuntimeError(f"The {package} driver is not installed. Run: pip install -r requirements.txt") from None
 
 
+# ---------- encrypted connections (TLS) ----------
+LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
+TLS_MODES = ("off", "require", "verify")
+
+
+def tls_mode(host):
+    """off | require | verify for this host (see DB_SSL / DB_SSL_CA above)."""
+    mode = os.environ.get("DB_SSL", "").strip().lower()
+    if mode and mode not in TLS_MODES:
+        raise RuntimeError(f"DB_SSL must be one of {', '.join(TLS_MODES)}.")
+    if not mode:
+        if (host or "localhost").strip().lower() in LOCAL_HOSTS:
+            mode = "off"
+        else:
+            mode = "verify" if os.environ.get("DB_SSL_CA") else "require"
+    if mode == "verify" and not os.environ.get("DB_SSL_CA"):
+        raise RuntimeError("DB_SSL=verify needs DB_SSL_CA (path of the RDS certificate bundle).")
+    return mode
+
+
+def mysql_tls_options(host):
+    """PyMySQL arguments: never send the password in plain text to a remote server."""
+    mode = tls_mode(host)
+    if mode == "off":
+        return {}
+    if mode == "verify":
+        return {"ssl": {"ca": os.environ["DB_SSL_CA"], "check_hostname": True}}
+    return {"ssl": {"check_hostname": False}}         # encrypted, certificate not checked
+
+
+def postgres_tls_options(host):
+    """psycopg arguments (libpq sslmode)."""
+    mode = tls_mode(host)
+    if mode == "off":
+        return {}
+    if mode == "verify":
+        return {"sslmode": "verify-full", "sslrootcert": os.environ["DB_SSL_CA"]}
+    return {"sslmode": "require"}
+
+
 def mysql_from_env():
     pymysql = _driver("pymysql", "PyMySQL")
 
@@ -173,6 +217,7 @@ def mysql_from_env():
                     password=os.environ.get("MYSQL_PASSWORD", ""),
                     database=os.environ.get("MYSQL_DATABASE", "finance_db"),
                     charset="utf8mb4", autocommit=False, connect_timeout=5)
+    settings.update(mysql_tls_options(settings["host"]))
     return SqlDatabase(lambda: pymysql.connect(**settings), "mysql", f"MySQL {settings['database']}")
 
 
@@ -185,6 +230,7 @@ def postgres_from_env():
                     password=os.environ.get("PG_PASSWORD", ""),
                     dbname=os.environ.get("PG_DATABASE", "operations_db"),
                     connect_timeout=5)
+    settings.update(postgres_tls_options(settings["host"]))
     return SqlDatabase(lambda: psycopg.connect(**settings), "postgres", f"PostgreSQL {settings['dbname']}")
 
 
