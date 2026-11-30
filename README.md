@@ -70,14 +70,6 @@ Open http://127.0.0.1:5000
 Quick demo without AWS (data in memory, nothing is saved): `MARKETPLACE_ENV_FILE=none python View/MainViews/PY/app.py`
 (Git Bash; in cmd first `set MARKETPLACE_ENV_FILE=none`).
 
-Demo accounts (password `Demo1234`):
-
-| Email | Role |
-| --- | --- |
-| ana@example.com | buyer (has orders in every status) |
-| carlos@urbanthread.mx | seller · Urban Thread (dashboard, alerts) |
-| admin@marketplace.mx | admin (users, categories, order status) |
-
 ## Deploy to AWS (Learner Lab)
 
 `python scripts/aws_deploy.py` checks and `--apply` deploys the Lambda, its API Gateway routes, the S3 photo bucket and the Lambda settings with the temporary Learner Lab credentials; `python scripts/install_procedures.py` installs the stored procedures. Step by step in Spanish: `docs/DESPLIEGUE_AWS.md`.
